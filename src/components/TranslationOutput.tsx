@@ -1,5 +1,6 @@
 import { Volume2, VolumeX, Trash2, Space, Delete, Hand } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ASL_GESTURES } from "@/hooks/useSignLanguageDetection";
 
 interface TranslationOutputProps {
   currentGesture: string | null;
@@ -24,6 +25,8 @@ const TranslationOutput = ({
   onBackspace,
   onSpeak,
 }: TranslationOutputProps) => {
+  const gestureInfo = currentGesture ? ASL_GESTURES[currentGesture] : null;
+
   return (
     <div className="space-y-4">
       {/* Current Gesture Detection */}
@@ -34,20 +37,36 @@ const TranslationOutput = ({
           </div>
           <h3 className="font-semibold text-foreground">Detected Gesture</h3>
         </div>
-        <div className="min-h-[60px] flex items-center justify-center">
+        <div className="min-h-[80px] flex items-center justify-center">
           {currentGesture ? (
             <div className="text-center animate-scale-in">
-              <span className="text-4xl font-bold gradient-text">
-                {currentGesture}
-              </span>
-              <p className="text-sm text-muted-foreground mt-1">
-                Hold steady to add to translation
+              <div className="flex items-center justify-center gap-3 mb-2">
+                {gestureInfo?.emoji && (
+                  <span className="text-4xl">{gestureInfo.emoji}</span>
+                )}
+                <span className="text-4xl font-bold gradient-text">
+                  {currentGesture.replace("_", " ")}
+                </span>
+              </div>
+              <div className="w-full bg-muted rounded-full h-2 mt-3">
+                <div 
+                  className="bg-gradient-to-r from-teal to-purple h-2 rounded-full transition-all duration-300"
+                  style={{ width: '70%' }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                Hold steady to add to translation...
               </p>
             </div>
           ) : (
-            <p className="text-muted-foreground text-center">
-              Show a sign to the camera...
-            </p>
+            <div className="text-center">
+              <p className="text-muted-foreground mb-2">
+                👋 Show a sign to the camera...
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Make sure your hand is clearly visible
+              </p>
+            </div>
           )}
         </div>
       </div>
@@ -55,7 +74,7 @@ const TranslationOutput = ({
       {/* Translated Text */}
       <div className="glass-card rounded-2xl p-6 shadow-card">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-foreground">Translation</h3>
+          <h3 className="font-semibold text-foreground">📝 Translation</h3>
           <div className="flex items-center gap-2">
             <Button
               variant={isAudioEnabled ? "gradient" : "outline"}
@@ -86,7 +105,7 @@ const TranslationOutput = ({
             </p>
           ) : (
             <p className="text-muted-foreground italic">
-              Your translated text will appear here...
+              ✨ Your translated text will appear here...
             </p>
           )}
         </div>
@@ -127,7 +146,7 @@ const TranslationOutput = ({
               className="gap-2 ml-auto"
             >
               <Volume2 className="w-4 h-4" />
-              Read Aloud
+              🔊 Read Aloud
             </Button>
           )}
         </div>
