@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
-import { Play, Square, Sparkles } from "lucide-react";
+import { Play, Square, Sparkles, MessageCircle } from "lucide-react";
 import Header from "@/components/Header";
 import WebcamCapture from "@/components/WebcamCapture";
 import TranslationOutput from "@/components/TranslationOutput";
+import SignChatbot from "@/components/SignChatbot";
 import { Button } from "@/components/ui/button";
 import { useMediaPipeHands } from "@/hooks/useMediaPipeHands";
 import { useTextToSpeech } from "@/hooks/useTextToSpeech";
@@ -179,6 +180,21 @@ const Index = () => {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Text to Sign Chatbot */}
+          <div className="mt-16 max-w-2xl mx-auto animate-fade-in" style={{ animationDelay: "0.4s" }}>
+            <div className="text-center mb-6">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary text-secondary-foreground text-sm font-medium mb-4">
+                <MessageCircle className="w-4 h-4" />
+                Text to Sign
+              </div>
+              <h2 className="text-2xl font-bold">Learn How to Sign</h2>
+              <p className="text-muted-foreground mt-2">
+                Type any word or sentence to see the ASL signs
+              </p>
+            </div>
+            <SignChatbot />
           </div>
 
           {/* Supported Gestures */}
