@@ -5,7 +5,7 @@ import Header from "@/components/Header";
 import WebcamCapture from "@/components/WebcamCapture";
 import TranslationOutput from "@/components/TranslationOutput";
 import { Button } from "@/components/ui/button";
-import { useSignLanguageDetection } from "@/hooks/useSignLanguageDetection";
+import { useMediaPipeHands } from "@/hooks/useMediaPipeHands";
 import { useTextToSpeech } from "@/hooks/useTextToSpeech";
 
 const Index = () => {
@@ -14,11 +14,14 @@ const Index = () => {
     currentGesture,
     translatedText,
     confidence,
-    processFrame,
+    isModelLoading,
+    modelError,
+    handDetected,
+    processVideoFrame,
     clearText,
     addSpace,
     backspace,
-  } = useSignLanguageDetection();
+  } = useMediaPipeHands();
 
   const {
     isEnabled: isAudioEnabled,
@@ -69,7 +72,7 @@ const Index = () => {
           <div className="text-center mb-12 animate-fade-in">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary text-secondary-foreground text-sm font-medium mb-4">
               <Sparkles className="w-4 h-4" />
-              AI-Powered Translation
+              AI-Powered with MediaPipe
             </div>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-4">
               <span className="gradient-text">Sign Language</span>
@@ -87,16 +90,25 @@ const Index = () => {
             {/* Webcam Section */}
             <div className="space-y-4 animate-fade-in" style={{ animationDelay: "0.1s" }}>
               <WebcamCapture
-                onFrame={processFrame}
+                onVideoFrame={processVideoFrame}
                 isActive={isTranslating}
+                isModelLoading={isModelLoading}
+                modelError={modelError}
+                handDetected={handDetected}
               />
               <Button
                 variant={isTranslating ? "destructive" : "gradient"}
                 size="xl"
                 onClick={handleToggleTranslation}
                 className="w-full gap-3"
+                disabled={isModelLoading}
               >
-                {isTranslating ? (
+                {isModelLoading ? (
+                  <>
+                    <Sparkles className="w-5 h-5 animate-pulse" />
+                    Loading AI Model...
+                  </>
+                ) : isTranslating ? (
                   <>
                     <Square className="w-5 h-5" />
                     Stop Translating
@@ -167,6 +179,14 @@ const Index = () => {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Supported Gestures */}
+          <div className="mt-12 max-w-4xl mx-auto text-center">
+            <p className="text-muted-foreground">
+              Supported gestures: ✊ Fist, 🖐️ Open Palm, ✌️ Peace, 👍 Thumbs Up, 👎 Thumbs Down, 
+              🤟 Love, 🤘 Rock, 👌 OK, 👆 Pointing, 🤙 Y, and more ASL letters!
+            </p>
           </div>
         </main>
       </div>
