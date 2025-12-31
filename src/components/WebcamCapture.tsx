@@ -3,13 +3,21 @@ import { Camera, CameraOff, RefreshCw, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface WebcamCaptureProps {
-  onFrame: (imageData: ImageData) => void;
+  onVideoFrame: (video: HTMLVideoElement) => void;
   isActive: boolean;
+  isModelLoading?: boolean;
+  modelError?: string | null;
+  handDetected?: boolean;
 }
 
-const WebcamCapture = ({ onFrame, isActive }: WebcamCaptureProps) => {
+const WebcamCapture = ({ 
+  onVideoFrame, 
+  isActive, 
+  isModelLoading = false,
+  modelError = null,
+  handDetected = false
+}: WebcamCaptureProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
   const [cameraState, setCameraState] = useState<'idle' | 'loading' | 'active' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -20,7 +28,6 @@ const WebcamCapture = ({ onFrame, isActive }: WebcamCaptureProps) => {
     setError(null);
     
     try {
-      // Check if getUserMedia is supported
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         throw new Error("Camera not supported in this browser");
       }
@@ -37,7 +44,6 @@ const WebcamCapture = ({ onFrame, isActive }: WebcamCaptureProps) => {
         videoRef.current.srcObject = stream;
         streamRef.current = stream;
         
-        // Wait for video to be ready
         videoRef.current.onloadedmetadata = () => {
           videoRef.current?.play().then(() => {
             setCameraState('active');
@@ -89,44 +95,28 @@ const WebcamCapture = ({ onFrame, isActive }: WebcamCaptureProps) => {
     return () => stopCamera();
   }, [isActive, startCamera, stopCamera]);
 
+  // Process video frames for hand detection
   useEffect(() => {
-    if (!isActive || cameraState !== 'active') return;
+    if (!isActive || cameraState !== 'active' || isModelLoading) return;
 
-    const captureFrame = () => {
-      if (videoRef.current && canvasRef.current) {
-        const video = videoRef.current;
-        const canvas = canvasRef.current;
-        const ctx = canvas.getContext("2d");
-
-        if (ctx && video.readyState === video.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          
-          // Mirror the video horizontally
-          ctx.translate(canvas.width, 0);
-          ctx.scale(-1, 1);
-          ctx.drawImage(video, 0, 0);
-          ctx.setTransform(1, 0, 0, 1, 0, 0);
-
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          onFrame(imageData);
-        }
+    const processFrame = () => {
+      if (videoRef.current && videoRef.current.readyState >= 2) {
+        onVideoFrame(videoRef.current);
       }
-      animationRef.current = requestAnimationFrame(captureFrame);
+      animationRef.current = requestAnimationFrame(processFrame);
     };
 
-    animationRef.current = requestAnimationFrame(captureFrame);
+    animationRef.current = requestAnimationFrame(processFrame);
 
     return () => {
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [isActive, cameraState, onFrame]);
+  }, [isActive, cameraState, isModelLoading, onVideoFrame]);
 
   return (
     <div className="relative w-full aspect-video bg-muted rounded-2xl overflow-hidden shadow-card">
-      {/* Always render video element, just hide when not active */}
       <video
         ref={videoRef}
         autoPlay
@@ -135,13 +125,32 @@ const WebcamCapture = ({ onFrame, isActive }: WebcamCaptureProps) => {
         className={`w-full h-full object-cover ${cameraState === 'active' ? 'block' : 'hidden'}`}
         style={{ transform: "scaleX(-1)" }}
       />
-      <canvas ref={canvasRef} className="hidden" />
       
       {cameraState === 'active' && (
-        <div className="absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 rounded-full bg-destructive/90 text-destructive-foreground text-sm font-medium">
-          <div className="w-2 h-2 rounded-full bg-destructive-foreground animate-pulse" />
-          LIVE
-        </div>
+        <>
+          <div className="absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 rounded-full bg-destructive/90 text-destructive-foreground text-sm font-medium">
+            <div className="w-2 h-2 rounded-full bg-destructive-foreground animate-pulse" />
+            LIVE
+          </div>
+          
+          {/* Hand detection indicator */}
+          <div className={`absolute top-4 right-4 flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
+            handDetected 
+              ? 'bg-green-500/90 text-white' 
+              : 'bg-muted/80 text-muted-foreground'
+          }`}>
+            {handDetected ? '✋ Hand Detected' : '👋 Show your hand'}
+          </div>
+          
+          {/* Model loading overlay */}
+          {isModelLoading && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-background/80 backdrop-blur-sm">
+              <Loader2 className="w-12 h-12 text-primary animate-spin" />
+              <p className="text-foreground font-medium">Loading AI model...</p>
+              <p className="text-sm text-muted-foreground">This may take a few seconds</p>
+            </div>
+          )}
+        </>
       )}
       
       {cameraState === 'loading' && (
@@ -151,10 +160,10 @@ const WebcamCapture = ({ onFrame, isActive }: WebcamCaptureProps) => {
         </div>
       )}
       
-      {cameraState === 'error' && (
+      {(cameraState === 'error' || modelError) && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-8 text-center bg-muted">
           <CameraOff className="w-16 h-16 text-muted-foreground" />
-          <p className="text-muted-foreground text-sm max-w-xs">{error}</p>
+          <p className="text-muted-foreground text-sm max-w-xs">{modelError || error}</p>
           <Button onClick={startCamera} variant="outline" className="gap-2">
             <RefreshCw className="w-4 h-4" />
             Retry
