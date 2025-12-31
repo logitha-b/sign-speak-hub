@@ -13,6 +13,7 @@ const Index = () => {
   const {
     currentGesture,
     translatedText,
+    confidence,
     processFrame,
     clearText,
     addSpace,
@@ -116,6 +117,7 @@ const Index = () => {
                 translatedText={translatedText}
                 isAudioEnabled={isAudioEnabled}
                 isSpeaking={isSpeaking}
+                confidence={confidence}
                 onToggleAudio={toggleAudio}
                 onClear={handleClear}
                 onAddSpace={addSpace}

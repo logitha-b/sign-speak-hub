@@ -1,5 +1,6 @@
 import { Volume2, VolumeX, Trash2, Space, Delete, Hand } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { ASL_GESTURES } from "@/hooks/useSignLanguageDetection";
 
 interface TranslationOutputProps {
@@ -7,6 +8,7 @@ interface TranslationOutputProps {
   translatedText: string;
   isAudioEnabled: boolean;
   isSpeaking: boolean;
+  confidence?: number;
   onToggleAudio: () => void;
   onClear: () => void;
   onAddSpace: () => void;
@@ -19,6 +21,7 @@ const TranslationOutput = ({
   translatedText,
   isAudioEnabled,
   isSpeaking,
+  confidence = 0,
   onToggleAudio,
   onClear,
   onAddSpace,
@@ -37,34 +40,38 @@ const TranslationOutput = ({
           </div>
           <h3 className="font-semibold text-foreground">Detected Gesture</h3>
         </div>
-        <div className="min-h-[80px] flex items-center justify-center">
+        <div className="min-h-[100px] flex items-center justify-center">
           {currentGesture ? (
-            <div className="text-center animate-scale-in">
-              <div className="flex items-center justify-center gap-3 mb-2">
+            <div className="text-center animate-scale-in w-full">
+              <div className="flex items-center justify-center gap-3 mb-3">
                 {gestureInfo?.emoji && (
-                  <span className="text-4xl">{gestureInfo.emoji}</span>
+                  <span className="text-5xl">{gestureInfo.emoji}</span>
                 )}
                 <span className="text-4xl font-bold gradient-text">
                   {currentGesture.replace("_", " ")}
                 </span>
               </div>
-              <div className="w-full bg-muted rounded-full h-2 mt-3">
-                <div 
-                  className="bg-gradient-to-r from-teal to-purple h-2 rounded-full transition-all duration-300"
-                  style={{ width: '70%' }}
-                />
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>Confidence</span>
+                  <span className="font-medium text-foreground">{confidence}%</span>
+                </div>
+                <Progress value={confidence} className="h-2" />
               </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                Hold steady to add to translation...
+              <p className="text-xs text-muted-foreground mt-3">
+                🎯 Hold steady for ~1 second to add to translation
               </p>
             </div>
           ) : (
-            <div className="text-center">
-              <p className="text-muted-foreground mb-2">
+            <div className="text-center space-y-2">
+              <div className="w-16 h-16 mx-auto rounded-full bg-muted/50 flex items-center justify-center animate-pulse">
+                <Hand className="w-8 h-8 text-muted-foreground" />
+              </div>
+              <p className="text-muted-foreground">
                 👋 Show a sign to the camera...
               </p>
               <p className="text-xs text-muted-foreground">
-                Make sure your hand is clearly visible
+                Make sure your hand is clearly visible against a contrasting background
               </p>
             </div>
           )}
